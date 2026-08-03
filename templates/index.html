@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spotify Album Art Extractor</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --primary-color: #1DB954;
+            --secondary-color: #1ed760;
+            --text-color: #FFFFFF;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --card-border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 600px;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            text-align: center;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 2rem;
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        p {
+            color: #b3b3b3;
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid var(--card-border);
+            background: rgba(0, 0, 0, 0.2);
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 10px rgba(29, 185, 84, 0.3);
+        }
+
+        button {
+            padding: 15px 30px;
+            background: var(--primary-color);
+            color: black;
+            font-weight: 600;
+            font-size: 1rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        button:hover {
+            background: var(--secondary-color);
+            transform: scale(1.02);
+            box-shadow: 0 4px 15px rgba(29, 185, 84, 0.4);
+        }
+
+        button:disabled {
+            background: #555;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        #result {
+            display: none;
+            margin-top: 30px;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .image-container {
+            width: 100%;
+            max-width: 300px;
+            margin: 0 auto 20px;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            position: relative;
+        }
+
+        .image-container img {
+            width: 100%;
+            height: auto;
+            display: block;
+            transition: transform 0.3s ease;
+        }
+
+        .image-container:hover img {
+            transform: scale(1.05);
+        }
+
+        .cdn-link-box {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid var(--card-border);
+            margin-top: 20px;
+        }
+
+        .cdn-link-box span {
+            font-size: 0.9rem;
+            color: #ccc;
+            word-break: break-all;
+            text-align: left;
+            margin-right: 15px;
+            max-height: 40px;
+            overflow-y: auto;
+        }
+
+        .copy-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            min-width: 70px;
+            cursor: pointer;
+        }
+
+        .copy-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: none;
+        }
+
+        .error-message {
+            color: #ff5555;
+            margin-top: 15px;
+            display: none;
+            font-size: 0.9rem;
+        }
+        
+        .loader {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255,255,255,0.1);
+            border-radius: 50%;
+            border-top-color: var(--primary-color);
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Spotify Art Extractor</h1>
+        <p>Extract high-quality album art directly from Spotify links.</p>
+
+        <div class="input-group">
+            <input type="text" id="spotify-link" placeholder="Paste Spotify track or album link here..." autocomplete="off">
+            <button id="extract-btn">Extract Cover Art</button>
+        </div>
+
+        <div class="loader" id="loader"></div>
+        <div class="error-message" id="error-message"></div>
+
+        <div id="result">
+            <div class="image-container">
+                <img id="cover-image" src="" alt="Album Cover">
+            </div>
+            
+            <div class="cdn-link-box">
+                <span id="cdn-url">https://...</span>
+                <button class="copy-btn" id="copy-btn">Copy</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('extract-btn').addEventListener('click', async () => {
+            const linkInput = document.getElementById('spotify-link').value.trim();
+            const resultDiv = document.getElementById('result');
+            const errorDiv = document.getElementById('error-message');
+            const loader = document.getElementById('loader');
+            const extractBtn = document.getElementById('extract-btn');
+
+            if (!linkInput) {
+                showError("Please enter a Spotify link.");
+                return;
+            }
+
+            // UI changes during fetch
+            errorDiv.style.display = 'none';
+            resultDiv.style.display = 'none';
+            loader.style.display = 'block';
+            extractBtn.disabled = true;
+
+            try {
+                const response = await fetch('/extract', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ url: linkInput })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('cover-image').src = data.cover_art_url;
+                    document.getElementById('cdn-url').textContent = data.cover_art_url;
+                    resultDiv.style.display = 'block';
+                } else {
+                    showError(data.error || "Failed to extract cover art.");
+                }
+            } catch (error) {
+                showError("An error occurred while connecting to the server.");
+            } finally {
+                loader.style.display = 'none';
+                extractBtn.disabled = false;
+            }
+        });
+
+        document.getElementById('copy-btn').addEventListener('click', () => {
+            const urlText = document.getElementById('cdn-url').textContent;
+            navigator.clipboard.writeText(urlText).then(() => {
+                const copyBtn = document.getElementById('copy-btn');
+                copyBtn.textContent = 'Copied!';
+                copyBtn.style.background = 'var(--primary-color)';
+                copyBtn.style.color = 'black';
+                
+                setTimeout(() => {
+                    copyBtn.textContent = 'Copy';
+                    copyBtn.style.background = 'rgba(255, 255, 255, 0.1)';
+                    copyBtn.style.color = 'white';
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy: ', err);
+            });
+        });
+        
+        document.getElementById('spotify-link').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                document.getElementById('extract-btn').click();
+            }
+        });
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
